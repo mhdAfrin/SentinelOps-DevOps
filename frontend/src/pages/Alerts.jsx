@@ -5,16 +5,17 @@ import Card from '../components/ui/Card'
 import Tabs from '../components/ui/Tabs'
 import EmptyState from '../components/ui/EmptyState'
 import { SeverityBadge } from '../components/ui/Badge'
+import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { formatDateTime } from '../utils/format'
 
 const TONE = { Critical: 'red', Warning: 'amber', Information: 'blue' }
 
-// Alert Management Module. Information: Alert Type, Severity, Affected Service,
-// Time, Status. Action: Acknowledge Alert.
 export default function Alerts() {
+  const { user } = useAuth()
   const { alerts, openAlerts, acknowledgeAlert, acknowledgeAll } = useData()
   const [filter, setFilter] = useState('active')
+  const canAck = ['admin', 'devops', 'developer'].includes(user?.role)
 
   const rows = alerts
     .filter(a => filter === 'all' || a.status.toLowerCase() === filter)
@@ -30,9 +31,11 @@ export default function Alerts() {
   return (
     <>
       <PageHeader title="Alerts" subtitle="Threshold warnings raised by the monitoring agent. Acknowledge an alert once someone has seen it.">
-        <button className="btn" onClick={acknowledgeAll} disabled={openAlerts.length === 0}>
-          <CheckCheck size={16} aria-hidden="true" /> Acknowledge all
-        </button>
+        {canAck && (
+          <button className="btn" onClick={acknowledgeAll} disabled={openAlerts.length === 0}>
+            <CheckCheck size={16} aria-hidden="true" /> Acknowledge all
+          </button>
+        )}
       </PageHeader>
 
       <Card>
@@ -55,10 +58,12 @@ export default function Alerts() {
                 <SeverityBadge level={a.severity} />
                 {a.status !== 'Active' ? (
                   <span className="muted">{a.status}</span>
-                ) : (
+                ) : canAck ? (
                   <button className="btn btn--sm" onClick={() => acknowledgeAlert(a.id)}>
                     Acknowledge
                   </button>
+                ) : (
+                  <span className="muted">Active</span>
                 )}
               </li>
             ))}

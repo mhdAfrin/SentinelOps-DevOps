@@ -14,6 +14,7 @@ export default function Settings() {
   const { user, logout } = useAuth()
   const { theme, setTheme } = useTheme()
   const { thresholds, setThresholds } = useData()
+  const canEditThresholds = ['admin', 'devops'].includes(user?.role)
 
   return (
     <>
@@ -23,7 +24,9 @@ export default function Settings() {
         <div className="col-6">
           <Card title="Alert threshold settings">
             <p className="muted">
-              Live agents use these thresholds on their next reading. A resource incident resolves after two healthy readings.
+              {canEditThresholds
+                ? 'Live agents use these thresholds on their next reading. A resource incident resolves after two healthy readings.'
+                : 'Read-only view: only Platform Admin or DevOps / SRE can modify alert thresholds.'}
             </p>
             {THRESHOLD_GROUPS.flatMap(([label, warning, critical]) => [
               [label + ' warning', warning, 0, thresholds[critical] - 1],
@@ -31,13 +34,15 @@ export default function Settings() {
             ]).map(([label, key, min, max]) => (
               <div key={key} className="settings-field">
                 <label htmlFor={key}>{label} at <output>{thresholds[key]}%</output></label>
-                <input id={key} type="range" min={min} max={max} value={thresholds[key]}
+                <input id={key} type="range" min={min} max={max} value={thresholds[key]} disabled={!canEditThresholds}
                   onChange={event => setThresholds(current => ({ ...current, [key]: Number(event.target.value) }))} />
               </div>
             ))}
-            <button className="btn btn--sm" onClick={() => setThresholds(DEFAULT_THRESHOLDS)}>
-              <RotateCcw size={14} aria-hidden="true" /> Reset to defaults
-            </button>
+            {canEditThresholds && (
+              <button className="btn btn--sm" onClick={() => setThresholds(DEFAULT_THRESHOLDS)}>
+                <RotateCcw size={14} aria-hidden="true" /> Reset to defaults
+              </button>
+            )}
           </Card>
         </div>
 

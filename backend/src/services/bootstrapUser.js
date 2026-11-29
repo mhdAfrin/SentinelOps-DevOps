@@ -19,7 +19,7 @@ async function bootstrapUser() {
 
   const passwordHash = await bcrypt.hash(password, 10)
   try {
-    await userModel.create({ name: 'SentinelOps Administrator', email, passwordHash })
+    await userModel.create({ name: 'SentinelOps Administrator', email, passwordHash, role: 'admin', status: 'Active' })
   } catch (err) {
     if (err.code !== 'ER_DUP_ENTRY') throw err
   }

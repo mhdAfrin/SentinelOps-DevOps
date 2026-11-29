@@ -1,8 +1,8 @@
 const bcrypt = require('bcrypt')
 const jwt = require('jsonwebtoken')
 const userModel = require('../models/userModel')
+const { normalizeRole } = require('../middleware/authMiddleware')
 
-// Task 6: POST /api/auth/login
 async function login(req, res, next) {
   try {
     const { email, password } = req.body ?? {}
@@ -16,8 +16,13 @@ async function login(req, res, next) {
     const match = await bcrypt.compare(password, user.password)
     if (!match) return res.status(401).json({ success: false, error: 'Email or password is incorrect.' })
 
+    if (user.status !== 'Active') {
+      return res.status(403).json({ success: false, error: 'Account is inactive. Contact an administrator.' })
+    }
+
+    const role = normalizeRole(user.role)
     const token = jwt.sign(
-      { id: user.id, name: user.name, email: user.email, role: user.role },
+      { id: user.id, name: user.name, email: user.email, role },
       process.env.JWT_SECRET,
       { expiresIn: process.env.JWT_EXPIRES_IN ?? '8h' },
     )
@@ -26,11 +31,15 @@ async function login(req, res, next) {
     res.json({
       success: true,
       token,
-      user: { id: user.id, name: user.name, email: user.email, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, role, status: user.status },
     })
   } catch (err) {
     next(err)
   }
 }
 
-module.exports = { login }
+async function me(req, res) {
+  res.json({ success: true, user: req.user })
+}
+
+module.exports = { login, me }

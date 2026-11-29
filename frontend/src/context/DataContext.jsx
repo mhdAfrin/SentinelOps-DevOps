@@ -74,7 +74,7 @@ export function DataProvider({ children }) {
     return { ...counts, total: servers.length, percent: servers.length ? Math.round((counts.healthy / servers.length) * 100) : 0 }
   }, [servers])
 
-  const activeIncidents = incidents.filter((i) => i.status !== 'Resolved')
+  const activeIncidents = incidents.filter((i) => !['Resolved', 'Closed'].includes(i.status))
   const openAlerts = alerts.filter((a) => a.status === 'Active')
 
   // ----- Incident actions -----
@@ -107,9 +107,10 @@ export function DataProvider({ children }) {
   }
 
   // ----- User actions -----
-  async function addUser({ name, email }) {
-    await api.post('/users', { name, email })
+  async function addUser(payload) {
+    const { data } = await api.post('/users', payload)
     await refreshUsers()
+    return data
   }
   async function removeUser(id) {
     await api.delete(`/users/${id}`)
@@ -169,6 +170,12 @@ function normalizeServer(s) {
     cpu: Number(s.cpu_usage),
     mem: Number(s.memory_usage),
     disk: Number(s.disk_usage),
+    ramTotalBytes: s.ram_total_bytes ?? null,
+    ramUsedBytes: s.ram_used_bytes ?? null,
+    diskTotalBytes: s.disk_total_bytes ?? null,
+    diskUsedBytes: s.disk_used_bytes ?? null,
+    netRxBps: s.net_rx_bps ?? null,
+    netTxBps: s.net_tx_bps ?? null,
   }
 }
 function normalizeApp(a) {
@@ -185,13 +192,18 @@ function normalizeApp(a) {
 function normalizeIncident(i) {
   return {
     id: i.id,
-    automatic: i.id.startsWith('MON-'),
+    automatic: i.origin === 'monitor' || i.id.startsWith('MON-'),
+    origin: i.origin || 'manual',
     title: i.title,
     source: i.source,
     serverId: i.server_id,
+    service_id: i.service_id ?? null,
+    priority: i.priority || 'P2',
     severity: i.severity,
     status: i.status,
     assignee: i.assigned_user ? String(i.assigned_user) : null,
+    assigned_team_id: i.assigned_team_id ?? null,
+    resolution_notes: i.resolution_notes ?? '',
     createdAt: i.created_at,
     resolvedAt: i.resolved_at,
   }

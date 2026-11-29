@@ -82,12 +82,12 @@ async function applyCondition(db, { target, rule, title, source, severity, detai
   const incidentId = 'MON-' + randomBytes(8).toString('hex')
   const alertId = 'MAL-' + randomBytes(8).toString('hex')
   await db.execute(
-    'INSERT INTO incidents (id, title, source, severity, server_id, created_at) VALUES (?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000))',
-    [incidentId, title, source, severity, serverId, observedAt],
+    'INSERT INTO incidents (id, title, source, severity, server_id, origin, priority, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000))',
+    [incidentId, title, source, severity, serverId, 'monitor', severity === 'Critical' ? 'P1' : 'P2', observedAt],
   )
   await db.execute(
-    'INSERT INTO alerts (id, type, message, source, severity, server_id, created_at) VALUES (?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000))',
-    [alertId, title, detail, source, severity, serverId, observedAt],
+    'INSERT INTO alerts (id, type, message, source, severity, server_id, incident_id, first_seen, last_seen, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, FROM_UNIXTIME(? / 1000), FROM_UNIXTIME(? / 1000), FROM_UNIXTIME(? / 1000))',
+    [alertId, title, detail, source, severity, serverId, incidentId, observedAt, observedAt, observedAt],
   )
   await db.execute(
     'INSERT INTO monitor_conditions (target_id, rule_key, incident_id, alert_id, severity) VALUES (?, ?, ?, ?, ?)',
@@ -109,8 +109,8 @@ async function recordHost(id, reading) {
 
     const thresholds = await getThresholds(db)
     await db.execute(
-      'INSERT INTO metrics (server_id, cpu_usage, memory_usage, disk_usage) VALUES (?, ?, ?, ?)',
-      [id, reading.cpuUsage, reading.memoryUsage, reading.diskUsage],
+      'INSERT INTO metrics (server_id, cpu_usage, memory_usage, disk_usage, net_rx_bps, net_tx_bps) VALUES (?, ?, ?, ?, ?, ?)',
+      [id, reading.cpuUsage, reading.memoryUsage, reading.diskUsage, reading.netRxBps ?? null, reading.netTxBps ?? null],
     )
     await db.execute(
       'INSERT INTO monitor_hosts (server_id, last_seen, sample_at) VALUES (?, UTC_TIMESTAMP(3), ?) ON DUPLICATE KEY UPDATE last_seen = UTC_TIMESTAMP(3), sample_at = ?',
@@ -136,8 +136,19 @@ async function recordHost(id, reading) {
       })
     }
     await db.execute(
-      'UPDATE servers SET ip_address = ?, cpu_usage = ?, memory_usage = ?, disk_usage = ?, status = ? WHERE id = ?',
-      [reading.ipAddress, reading.cpuUsage, reading.memoryUsage, reading.diskUsage, status, id],
+      `UPDATE servers
+       SET ip_address = ?, cpu_usage = ?, memory_usage = ?, disk_usage = ?, status = ?,
+           ram_total_bytes = ?, ram_used_bytes = ?, ram_available_bytes = ?,
+           disk_total_bytes = ?, disk_used_bytes = ?, disk_free_bytes = ?,
+           net_rx_bps = ?, net_tx_bps = ?, net_rx_errors = ?, net_tx_errors = ?
+       WHERE id = ?`,
+      [
+        reading.ipAddress, reading.cpuUsage, reading.memoryUsage, reading.diskUsage, status,
+        reading.ramTotalBytes ?? null, reading.ramUsedBytes ?? null, reading.ramAvailableBytes ?? null,
+        reading.diskTotalBytes ?? null, reading.diskUsedBytes ?? null, reading.diskFreeBytes ?? null,
+        reading.netRxBps ?? null, reading.netTxBps ?? null, reading.netRxErrors ?? null, reading.netTxErrors ?? null,
+        id,
+      ],
     )
     return { accepted: true, status }
   })

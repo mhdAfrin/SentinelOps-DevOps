@@ -17,9 +17,10 @@ if (!Number.isInteger(interval) || interval < 3 || interval > 3600) throw new Er
 const ipAddress = MONITOR_IP || Object.values(os.networkInterfaces()).flat().find(item => item.family === 'IPv4' && !item.internal)?.address || '127.0.0.1'
 if (!isIP(ipAddress)) throw new Error('MONITOR_IP must be an IP address.')
 const diskPath = MONITOR_DISK_PATH || parse(process.cwd()).root
-const witness = MONITOR_HOST_ID === 'ncc-pc-2'
+const witness = process.env.MONITOR_WITNESS === 'true' || MONITOR_HOST_ID === 'ncc-pc-2'
 const statePath = resolve(MONITOR_STATE_FILE || 'monitor-state.json')
 let state = { previous: null, pending: [] }
+let prevNet = null
 if (witness) {
   try { state = JSON.parse(await readFile(statePath, 'utf8')) }
   catch (error) { if (error.code !== 'ENOENT') throw error }
@@ -36,6 +37,41 @@ function cpuTimes() {
   }), { total: 0, idle: 0 })
 }
 
+async function sampleNetwork() {
+  if (process.platform !== 'linux') return { netRxBps: null, netTxBps: null, netRxErrors: null, netTxErrors: null }
+  try {
+    const raw = await readFile('/proc/net/dev', 'utf8')
+    let rxBytes = 0, txBytes = 0, rxErr = 0, txErr = 0
+    for (const line of raw.split('\n').slice(2)) {
+      const trimmed = line.trim()
+      if (!trimmed || !trimmed.includes(':')) continue
+      const [ifaceRaw, rest] = trimmed.split(':')
+      const iface = ifaceRaw.trim()
+      if (iface === 'lo' || /^(docker|veth|br-|virbr)/.test(iface)) continue
+      const cols = rest.trim().split(/\s+/).map(Number)
+      if (cols.length >= 11) {
+        rxBytes += cols[0] || 0
+        rxErr += cols[2] || 0
+        txBytes += cols[8] || 0
+        txErr += cols[10] || 0
+      }
+    }
+    const now = Date.now()
+    let netRxBps = null, netTxBps = null
+    if (prevNet && now > prevNet.ts) {
+      const dt = (now - prevNet.ts) / 1000
+      const dRx = rxBytes - prevNet.rxBytes
+      const dTx = txBytes - prevNet.txBytes
+      netRxBps = dRx >= 0 ? Math.round((dRx / dt) * 100) / 100 : null
+      netTxBps = dTx >= 0 ? Math.round((dTx / dt) * 100) / 100 : null
+    }
+    prevNet = { ts: now, rxBytes, txBytes }
+    return { netRxBps, netTxBps, netRxErrors: rxErr, netTxErrors: txErr }
+  } catch {
+    return { netRxBps: null, netTxBps: null, netRxErrors: null, netTxErrors: null }
+  }
+}
+
 async function sampleHost() {
   const start = cpuTimes()
   await delay(1000)
@@ -44,17 +80,31 @@ async function sampleHost() {
   if (elapsed <= 0) throw new Error('CPU counters did not advance.')
   const disk = await statfs(diskPath)
   if (!disk.blocks) throw new Error('Filesystem capacity is zero for ' + diskPath)
+  const totalMemory = os.totalmem()
   let availableMemory = os.freemem()
   if (process.platform === 'linux') {
     const meminfo = await readFile('/proc/meminfo', 'utf8')
     const available = meminfo.match(/^MemAvailable:\s+(\d+)\s+kB/m)
     if (available) availableMemory = Number(available[1]) * 1024
   }
+  const usedMemory = Math.max(0, totalMemory - availableMemory)
+  const blockSize = disk.bsize || 4096
+  const diskTotalBytes = disk.blocks * blockSize
+  const diskFreeBytes = disk.bfree * blockSize
+  const diskUsedBytes = Math.max(0, diskTotalBytes - diskFreeBytes)
+  const net = await sampleNetwork()
   const percent = fraction => Math.round(Math.max(0, Math.min(1, fraction)) * 10000) / 100
   return {
     cpuUsage: percent(1 - (end.idle - start.idle) / elapsed),
-    memoryUsage: percent(1 - availableMemory / os.totalmem()),
+    memoryUsage: percent(1 - availableMemory / totalMemory),
     diskUsage: percent(1 - disk.bfree / disk.blocks),
+    ramTotalBytes: totalMemory,
+    ramUsedBytes: usedMemory,
+    ramAvailableBytes: availableMemory,
+    diskTotalBytes,
+    diskUsedBytes,
+    diskFreeBytes,
+    ...net,
     ipAddress, observedAt: Date.now(),
   }
 }
