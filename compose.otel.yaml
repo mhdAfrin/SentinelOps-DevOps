@@ -1,0 +1,21 @@
+# Network overlay attaching ONLY SentinelOps backend to the OTel Demo telemetry network.
+# Usage: docker compose -f compose.yaml -f compose.otel.yaml up -d
+services:
+  backend:
+    environment:
+      PROMETHEUS_URL: "${PROMETHEUS_URL:-http://prometheus:9090}"
+      JAEGER_URL: "${JAEGER_URL:-http://jaeger:16686}"
+      JAEGER_PUBLIC_URL: "${JAEGER_PUBLIC_URL:-http://127.0.0.1:18080/jaeger/ui}"
+      OPENSEARCH_URL: "${OPENSEARCH_URL:-http://opensearch:9200}"
+      OPENSEARCH_PUBLIC_URL: "${OPENSEARCH_PUBLIC_URL:-}"
+      LOCUST_URL: "${LOCUST_URL:-http://load-generator:8089}"
+    networks:
+      default:
+      otel_telemetry:
+        aliases:
+          - sentinelops-backend
+
+networks:
+  otel_telemetry:
+    external: true
+    name: "${OTEL_DEMO_NETWORK:-opentelemetry-demo_default}"

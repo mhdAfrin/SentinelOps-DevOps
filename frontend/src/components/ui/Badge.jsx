@@ -1,6 +1,11 @@
 const SEVERITY_TONE = { Critical: 'critical', Warning: 'warning', Information: 'info' }
-const INCIDENT_TONE = { Open: 'critical', Investigating: 'warning', Resolved: 'good' }
+const INCIDENT_TONE = { Open: 'critical', Acknowledged: 'warning', 'In Progress': 'warning', Investigating: 'warning', Resolved: 'good', Closed: 'good' }
 const APP_TONE = { Healthy: 'healthy', Degraded: 'warning', Down: 'critical', Critical: 'critical' }
+
+export function Badge({ tone = 'neutral', children }) {
+  const mapped = tone === 'healthy' ? 'good' : tone === 'info' ? 'muted' : tone
+  return <span className={`pill pill--${mapped}`}>{children}</span>
+}
 
 export const appTone = (status) => APP_TONE[status] ?? 'offline'
 

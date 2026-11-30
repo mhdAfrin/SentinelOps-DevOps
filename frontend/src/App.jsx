@@ -9,6 +9,10 @@ import Incidents from './pages/Incidents'
 import Alerts from './pages/Alerts'
 import Users from './pages/Users'
 import Settings from './pages/Settings'
+import ServiceHealth from './pages/ServiceHealth'
+import Recovery from './pages/Recovery'
+import Reports from './pages/Reports'
+import Observability from './pages/Observability'
 
 // Redirects to /login when nobody is signed in.
 function RequireAuth({ children }) {
@@ -30,10 +34,14 @@ export default function App() {
         }
       >
         <Route index element={<Dashboard />} />
+        <Route path="services" element={<ServiceHealth />} />
         <Route path="infrastructure" element={<Infrastructure />} />
         <Route path="applications" element={<Applications />} />
         <Route path="incidents" element={<Incidents />} />
         <Route path="alerts" element={<Alerts />} />
+        <Route path="recovery" element={<Recovery />} />
+        <Route path="observability" element={<Observability />} />
+        <Route path="reports" element={<Reports />} />
         <Route path="users" element={<Users />} />
         <Route path="settings" element={<Settings />} />
       </Route>

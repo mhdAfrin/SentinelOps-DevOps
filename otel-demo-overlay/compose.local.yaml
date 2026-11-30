@@ -1,0 +1,21 @@
+# Local overlay for OpenTelemetry Demo 3.1.0 (apply as final -f file).
+# Uses !override to replace host port lists with deterministic loopback bindings.
+services:
+  frontend-proxy:
+    ports: !override
+      - "127.0.0.1:${ENVOY_PORT:-18080}:8080"
+
+  prometheus:
+    ports: !override
+      - "127.0.0.1:9090:9090"
+
+  jaeger:
+    ports: !override
+      - "127.0.0.1:16686:16686"
+
+  opensearch:
+    ports: !override []
+
+  load-generator:
+    ports: !override
+      - "127.0.0.1:8089:8089"

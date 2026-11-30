@@ -4,7 +4,7 @@ const RULES = [
   { key: 'disk', label: 'Disk usage', field: 'diskUsage', warning: 'diskWarning', critical: 'diskCritical' },
 ]
 const HOSTS = {
-  'ncc-pc-1': { label: 'NCC PC 1', tokenEnv: 'MONITOR_PC1_TOKEN' },
+  'ncc-pc-1': { label: 'NCC PC 1', tokenEnv: 'MONITOR_PC1_TOKEN', probe: true },
   'ncc-pc-2': { label: 'NCC PC 2', tokenEnv: 'MONITOR_PC2_TOKEN', probe: true },
 }
 
