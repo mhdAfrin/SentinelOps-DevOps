@@ -1,16 +1,18 @@
 import { NavLink } from 'react-router-dom'
-import { Bell, Boxes, LayoutDashboard, Server, Settings, Siren, Users } from 'lucide-react'
+import { Activity, Bell, Boxes, FileBarChart, LayoutDashboard, RotateCcw, Server, Settings, Siren, Terminal, Users } from 'lucide-react'
 import Logo from '../ui/Logo'
 import { useData } from '../../context/DataContext'
 
-// Sidebar order follows the v2 module list: Dashboard, Infrastructure Monitoring,
-// Application Monitoring, Incident Management, Alert Management, User Management, Settings.
 const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/services', label: 'Service Health', icon: Activity },
   { to: '/infrastructure', label: 'Infrastructure', icon: Server },
   { to: '/applications', label: 'Applications', icon: Boxes },
   { to: '/incidents', label: 'Incidents', icon: Siren, badge: 'incidents' },
   { to: '/alerts', label: 'Alerts', icon: Bell },
+  { to: '/recovery', label: 'Recovery', icon: RotateCcw },
+  { to: '/observability', label: 'Logs & Traces', icon: Terminal },
+  { to: '/reports', label: 'Reports', icon: FileBarChart },
   { to: '/users', label: 'Users', icon: Users },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]

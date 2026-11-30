@@ -11,7 +11,7 @@ container would measure the container or its VM rather than the intended host.
    | Value | PC 1 | PC 2 |
    | --- | --- | --- |
    | `MONITOR_HOST_ID` | `ncc-pc-1` | `ncc-pc-2` |
-   | `MONITOR_URL` | `http://<PC-1-LAN-IP>:8080` | Same |
+   | `MONITOR_URL` | `http://<PC-1-LAN-IP>:8081` | Same |
    | `MONITOR_TOKEN` | PC 1 token from the stack | PC 2 token from the stack |
    | `MONITOR_IP` | PC 1's LAN IP, optional | PC 2's LAN IP, optional |
 
@@ -19,7 +19,7 @@ container would measure the container or its VM rather than the intended host.
    lab network because requests contain each agent's token.
 3. From the `monitoring-agent` folder on each PC, run:
 
-   ```powershell
+   ```bash
    node --env-file=.env agent.mjs
    ```
 

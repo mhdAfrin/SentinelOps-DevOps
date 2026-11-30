@@ -18,6 +18,18 @@ function metricTone(value, warning, critical) {
   return 'good'
 }
 
+function formatGiB(bytes) {
+  if (bytes === null || bytes === undefined) return null
+  return `${(bytes / (1024 ** 3)).toFixed(2)} GiB`
+}
+
+function formatRate(bps) {
+  if (bps === null || bps === undefined) return 'Unavailable'
+  if (bps >= 1024 * 1024) return `${(bps / (1024 * 1024)).toFixed(2)} MB/s`
+  if (bps >= 1024) return `${(bps / 1024).toFixed(2)} KB/s`
+  return `${bps.toFixed(0)} B/s`
+}
+
 export default function Infrastructure() {
   const { servers, health, incidents, thresholds, simulateFailure } = useData()
   const [params, setParams] = useSearchParams()
@@ -149,9 +161,21 @@ export default function Infrastructure() {
             <dt>CPU usage</dt>
             <dd>{detail.cpu}%</dd>
             <dt>Memory usage</dt>
-            <dd>{detail.mem}%</dd>
+            <dd>
+              {detail.mem}%
+              {detail.ramTotalBytes !== null
+                ? ` (${formatGiB(detail.ramUsedBytes)} / ${formatGiB(detail.ramTotalBytes)})`
+                : ' (Capacity unavailable on older agent)'}
+            </dd>
             <dt>Disk usage</dt>
-            <dd>{detail.disk}%</dd>
+            <dd>
+              {detail.disk}%
+              {detail.diskTotalBytes !== null
+                ? ` (${formatGiB(detail.diskUsedBytes)} / ${formatGiB(detail.diskTotalBytes)})`
+                : ' (Capacity unavailable on older agent)'}
+            </dd>
+            <dt>Network RX / TX</dt>
+            <dd>{formatRate(detail.netRxBps)} / {formatRate(detail.netTxBps)}</dd>
             <dt>Last reading</dt>
             <dd>{detail.lastSeen ? formatDateTime(detail.lastSeen) : 'Demo data'}</dd>
           </dl>
