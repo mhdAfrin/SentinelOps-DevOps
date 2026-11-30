@@ -11,7 +11,7 @@ if (!['ncc-pc-1', 'ncc-pc-2'].includes(MONITOR_HOST_ID) || !MONITOR_URL || (MONI
 }
 const base = new URL(MONITOR_URL)
 if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.pathname !== '/' || base.search || base.hash) {
-  throw new Error('MONITOR_URL must be the application origin, such as http://192.168.1.10:8080.')
+  throw new Error('MONITOR_URL must be the application origin, such as http://192.168.1.10:8081.')
 }
 if (!Number.isInteger(interval) || interval < 3 || interval > 3600) throw new Error('MONITOR_INTERVAL_SECONDS must be 3–3600.')
 const ipAddress = MONITOR_IP || Object.values(os.networkInterfaces()).flat().find(item => item.family === 'IPv4' && !item.internal)?.address || '127.0.0.1'

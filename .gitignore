@@ -5,6 +5,8 @@ node_modules/
 .env
 .env.*
 !.env.example
+monitoring-agent/.env
+recovery-worker/.env
 monitoring-agent/monitor-state.json*
 
 # Build files

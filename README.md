@@ -16,14 +16,18 @@ Follow the [two-PC agent setup and failure demo](monitoring-agent/README.md) aft
    docker compose config --quiet
    docker compose up -d --build
    docker compose ps
-   curl.exe -f http://localhost:8080/api/ready
+   curl.exe -f http://localhost:8081/api/ready
    ```
 
-4. Open [http://localhost:8080](http://localhost:8080) and sign in with `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD` from `.env`. The backend creates the first account on an empty users table. Changing those variables later does not reset the account's password.
+4. Open [http://localhost:8081](http://localhost:8081) and sign in with `BOOTSTRAP_EMAIL` and `BOOTSTRAP_PASSWORD` from `.env`. The backend creates the first account on an empty users table. Changing those variables later does not reset the account's password.
 
 Nginx publishes the dashboard and forwards `/api/` to Express on the internal network. MySQL is internal to Compose. By default the web port is bound to localhost. To use an approved lab network, set `BIND_ADDRESS` in `.env` to the lab host's LAN IP and open the configured `APP_PORT` on that host's firewall for lab clients.
 
 MySQL loads [the schema](database/schema.sql) during initialization of a new `mysql_data` volume. Normal restarts and `docker compose down` keep that volume. `docker compose down -v` deletes it. Schema changes and password rotations on an existing volume require database operations because initialization does not rerun.
+
+### Secure sharing
+
+Never share `.env`, `monitoring-agent/.env`, database volumes, or Git history. They may contain passwords, tokens, or local configuration. To create a clean ZIP from PowerShell, run `.\scripts\package-clean.ps1`. The generated archive excludes secrets, `.git`, `node_modules`, build output, and monitoring state. A recipient must copy `.env.example` to `.env` and create new random values before starting Compose.
 
 ### Optional lab demo data
 
