@@ -1,0 +1,60 @@
+pipeline {
+  agent { label 'rootless-docker' }
+  options { disableConcurrentBuilds(); timestamps() }
+
+  parameters {
+    string(name: 'IMAGE_TAG', defaultValue: 'latest', description: 'Docker Hub tag to deploy')
+  }
+
+  environment {
+    // Change this once if your Docker Hub namespace is different.
+    REGISTRY = 'mhdafrin'
+    DEPLOY_DIR = '/opt/sentinelops'
+  }
+
+  stages {
+    stage('Checkout deployment files') { steps { checkout scm } }
+
+    stage('Pull release images') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub-login', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_TOKEN')]) {
+          sh '''
+            echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+            export BACKEND_IMAGE="$REGISTRY/sentinelops-backend"
+            export FRONTEND_IMAGE="$REGISTRY/sentinelops-frontend"
+            export IMAGE_TAG="${IMAGE_TAG}"
+            docker compose -f compose.yaml -f deployment/compose.registry.yaml pull
+            docker logout
+          '''
+        }
+      }
+    }
+
+    stage('Deploy with Compose') {
+      steps {
+        sh '''
+          export BACKEND_IMAGE="$REGISTRY/sentinelops-backend"
+          export FRONTEND_IMAGE="$REGISTRY/sentinelops-frontend"
+          export IMAGE_TAG="${IMAGE_TAG}"
+          docker compose -f compose.yaml -f deployment/compose.registry.yaml up -d --no-build
+        '''
+      }
+    }
+
+    stage('Health check') {
+      steps {
+        sh '''
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:${APP_PORT:-8081}/api/ready; then
+              docker compose ps
+              exit 0
+            fi
+            sleep 3
+          done
+          docker compose ps
+          exit 1
+        '''
+      }
+    }
+  }
+}
