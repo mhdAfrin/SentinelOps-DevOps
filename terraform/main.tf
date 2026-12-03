@@ -105,4 +105,5 @@ resource "azurerm_linux_virtual_machine" "this" {
     runcmd:
       - usermod -aG docker ${var.admin_username}
   CLOUDINIT
+  )
 }
