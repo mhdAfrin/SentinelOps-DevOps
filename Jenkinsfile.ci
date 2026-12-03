@@ -1,0 +1,59 @@
+pipeline {
+  agent { label 'rootless-docker' }
+  options { disableConcurrentBuilds(); timestamps() }
+
+  environment {
+    IMAGE_TAG = "${env.GIT_COMMIT ? env.GIT_COMMIT.take(7) : env.BUILD_NUMBER}"
+    // Change this once if your Docker Hub namespace is different.
+    REGISTRY = 'mhdafrin'
+  }
+
+  stages {
+    stage('Checkout') { steps { checkout scm } }
+
+    stage('Test frontend') {
+      steps {
+        dir('frontend') {
+          sh 'npm ci'
+          sh 'npm run lint'
+          sh 'npm run build'
+        }
+      }
+    }
+
+    stage('Test backend') {
+      steps {
+        dir('backend') {
+          sh 'npm ci'
+          sh 'npm test'
+        }
+      }
+    }
+
+    stage('Build images') {
+      steps {
+        sh '''
+          docker build -t "$REGISTRY/sentinelops-backend:$IMAGE_TAG" ./backend
+          docker build -t "$REGISTRY/sentinelops-frontend:$IMAGE_TAG" ./frontend
+        '''
+      }
+    }
+
+    stage('Push images to Docker Hub') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'dockerhub-login', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_TOKEN')]) {
+          sh '''
+            echo "$DOCKER_TOKEN" | docker login -u "$DOCKER_USER" --password-stdin
+            docker push "$REGISTRY/sentinelops-backend:$IMAGE_TAG"
+            docker push "$REGISTRY/sentinelops-frontend:$IMAGE_TAG"
+            docker tag "$REGISTRY/sentinelops-backend:$IMAGE_TAG" "$REGISTRY/sentinelops-backend:latest"
+            docker tag "$REGISTRY/sentinelops-frontend:$IMAGE_TAG" "$REGISTRY/sentinelops-frontend:latest"
+            docker push "$REGISTRY/sentinelops-backend:latest"
+            docker push "$REGISTRY/sentinelops-frontend:latest"
+            docker logout
+          '''
+        }
+      }
+    }
+  }
+}

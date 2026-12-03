@@ -1,0 +1,8 @@
+services:
+  backend:
+    image: "${BACKEND_IMAGE:-sentinelops-backend}:${IMAGE_TAG:-latest}"
+    build: null
+
+  frontend:
+    image: "${FRONTEND_IMAGE:-sentinelops-frontend}:${IMAGE_TAG:-latest}"
+    build: null

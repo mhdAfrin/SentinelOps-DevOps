@@ -1,0 +1,6 @@
+subscription_id  = "YOUR-AZURE-SUBSCRIPTION-ID"
+location         = "eastus"
+project_name     = "sentinelops"
+admin_username   = "sentineladmin"
+ssh_public_key   = "ssh-ed25519 AAAA..."
+allowed_ssh_cidr = "YOUR.PUBLIC.IP.ADDRESS/32"
