@@ -77,7 +77,7 @@ resource "azurerm_linux_virtual_machine" "this" {
   name                = "${var.project_name}-vm"
   resource_group_name = azurerm_resource_group.this.name
   location            = azurerm_resource_group.this.location
-  size                = "Standard_B2s"
+  size                = "Standard_B1s"
   admin_username      = var.admin_username
   network_interface_ids = [azurerm_network_interface.this.id]
 
