@@ -15,6 +15,14 @@ pipeline {
   stages {
     stage('Checkout deployment files') { steps { checkout scm } }
 
+    stage('Load runtime configuration') {
+      steps {
+        withCredentials([file(credentialsId: 'sentinelops-env', variable: 'ENV_FILE')]) {
+          sh 'cp "$ENV_FILE" .env && chmod 600 .env'
+        }
+      }
+    }
+
     stage('Pull release images') {
       steps {
         withCredentials([usernamePassword(credentialsId: 'dockerhub-login', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_TOKEN')]) {
