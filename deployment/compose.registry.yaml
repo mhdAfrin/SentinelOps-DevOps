@@ -6,3 +6,5 @@ services:
   frontend:
     image: "${FRONTEND_IMAGE:-sentinelops-frontend}:${IMAGE_TAG:-latest}"
     build: null
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8081}:80"
