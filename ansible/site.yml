@@ -1,0 +1,96 @@
+---
+- name: Configure the existing SentinelOps Docker host without redeploying the stack
+  hosts: sentinel
+  become: true
+  gather_facts: true
+  vars:
+    status_path: /usr/local/sbin/sentinelops-status
+    names: "{{ [frontend_name, backend_name, database_name] }}"
+  tasks:
+    - name: Require a Linux VM using systemd and three different container names
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['system'] == 'Linux'
+          - ansible_facts['service_mgr'] == 'systemd'
+          - names | unique(case_sensitive=true) | length == 3
+          - names | select('match', '^[a-zA-Z0-9][a-zA-Z0-9_.-]+$') | list | length == 3
+          - names | select('match', '^REPLACE_') | list | length == 0
+        fail_msg: Check the operating system and all three names in inventory.yml.
+
+    - name: Confirm the existing Docker daemon is active
+      ansible.builtin.command: /usr/bin/systemctl is-active docker.service
+      changed_when: false
+      check_mode: false
+
+    - name: Read the installed Docker Compose version
+      ansible.builtin.command: /usr/bin/docker compose version
+      register: compose_version
+      changed_when: false
+      check_mode: false
+
+    - name: Check all containers before making any changes
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, -I, "-"]
+        stdin: "{{ lookup('ansible.builtin.template', 'templates/status.py.j2') }}"
+      changed_when: false
+      check_mode: false
+      register: baseline
+
+    - name: Display Compose and baseline results
+      ansible.builtin.debug:
+        msg: "{{ [compose_version.stdout] + baseline.stdout_lines }}"
+
+    - name: Inspect the destination without following links
+      ansible.builtin.stat:
+        path: "{{ status_path }}"
+        follow: false
+        get_checksum: false
+        get_mime: false
+      register: dest
+
+    - name: Check for an existing managed script
+      when: dest.stat.exists
+      block:
+        - name: Refuse a symlink, directory or non-root file
+          ansible.builtin.assert:
+            that:
+              - dest.stat.isreg
+              - dest.stat.uid == 0
+              - dest.stat.nlink == 1
+        - name: Read the ownership marker
+          ansible.builtin.command:
+            argv: [/usr/bin/sed, -n, 2p, "{{ status_path }}"]
+          changed_when: false
+          check_mode: false
+          register: marker
+          no_log: true
+        - name: Protect unrelated files
+          ansible.builtin.assert:
+            that: "marker.stdout == '# Managed by SentinelOps Ansible v1'"
+            fail_msg: Existing file is unmanaged. Stop and consult the VM owner.
+
+    - name: Install the project-specific container status command
+      ansible.builtin.template:
+        src: status.py.j2
+        dest: "{{ status_path }}"
+        owner: root
+        group: root
+        mode: '0750'
+        validate: /usr/bin/python3 -I %s
+
+    - name: Enable Docker on boot without restarting it
+      ansible.builtin.systemd_service:
+        name: docker.service
+        enabled: true
+
+    - name: Run the installed command
+      ansible.builtin.command:
+        argv: ["{{ status_path }}"]
+      register: verification
+      changed_when: false
+      when: not ansible_check_mode
+
+    - name: Show final runtime checks
+      ansible.builtin.debug:
+        var: verification.stdout_lines
+      when: not ansible_check_mode

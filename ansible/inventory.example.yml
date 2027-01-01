@@ -1,0 +1,9 @@
+---
+all:
+  hosts:
+    sentinel:
+      ansible_host: sentinel-azure
+      ansible_python_interpreter: /usr/bin/python3
+      frontend_name: REPLACE_FRONTEND
+      backend_name: REPLACE_BACKEND
+      database_name: REPLACE_DATABASE
