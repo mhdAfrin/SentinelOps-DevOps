@@ -1,0 +1,30 @@
+#!/usr/bin/python3 -I
+# Managed by SentinelOps Ansible v1
+"""Report runtime state only. Never print container environment variables."""
+import json
+import subprocess
+import sys
+
+targets = {
+    "frontend": "{{ frontend_name }}",
+    "backend": "{{ backend_name }}",
+    "database": "{{ database_name }}",
+}
+failed = False
+for role, name in targets.items():
+    try:
+        result = subprocess.run(
+            ["/usr/bin/docker", "container", "inspect", "--format",
+             "{% raw %}{{json .State}}{% endraw %}", name],
+            capture_output=True, text=True, check=True, timeout=15,
+        )
+        state = json.loads(result.stdout)
+        status = state["Status"]
+        health = state.get("Health", {}).get("Status", "no-healthcheck")
+        print(f"{role}: {name} | {status} | {health}", flush=True)
+        if status != "running" or health not in ("healthy", "no-healthcheck"):
+            failed = True
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        print(f"{role}: cannot inspect {name}. Check the name and Docker access.")
+        failed = True
+sys.exit(1 if failed else 0)
