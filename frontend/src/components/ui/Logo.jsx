@@ -20,7 +20,7 @@ export default function Logo({ showTagline = true }) {
       </svg>
       <div>
         <div className="logo__name">
-          Sentinel<span>Ops</span>
+          Afrin _Ifaas<span>Ops</span>
         </div>
         {showTagline && <div className="logo__tag">Monitor · Detect · Respond</div>}
       </div>
